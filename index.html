@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SAT-Style Vocabulary Quiz</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+  h1 { text-align: center; }
+  #quiz-container {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-top: 20px;
+  }
+  .question-text {
+    font-size: 1.1em;
+    margin-bottom: 15px;
+  }
+  .option {
+    display: block;
+    margin: 8px 0;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #fafafa;
+    cursor: pointer;
+  }
+  .option:hover { background: #f0f0f0; }
+  .correct {
+    background: #d4edda !important;
+    border-color: #28a745 !important;
+    color: #155724;
+  }
+  .incorrect {
+    background: #f8d7da !important;
+    border-color: #dc3545 !important;
+    color: #721c24;
+  }
+  #feedback {
+    margin-top: 10px;
+    font-size: 0.95em;
+  }
+  #controls {
+    margin-top: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #007bff;
+    color: white;
+    font-size: 0.95em;
+  }
+  button:hover { background: #0069d9; }
+  button:disabled {
+    background: #cccccc;
+    cursor: default;
+  }
+  #score-summary {
+    margin-top: 20px;
+    padding: 15px;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>SAT-Style Vocabulary Quiz</h1>
+<p>
+  Each question is either a definition or a fill‑in‑the‑blank sentence.
+  Everything is randomized. Only your first attempt counts toward your score.
+</p>
+
+<div id="quiz-container">
+  <div id="question-number"></div>
+  <div id="question-text" class="question-text"></div>
+  <div id="options-container"></div>
+  <div id="feedback"></div>
+  <div id="controls">
+    <button id="next-btn" disabled>Next Question</button>
+    <div id="progress"></div>
+  </div>
+</div>
+
+<div id="score-summary">
+  <h2>Quiz Complete</h2>
+  <p id="final-score"></p>
+  <button id="restart-btn">Restart Quiz</button>
+</div>
+
+<script>
+// ------------------------------
+// PART 2 — VOCAB LIST + SENTENCES
+// ------------------------------
+
+const vocab = [
+  ["Abstruse", "Difficult to understand; obscure.", "The professor’s explanation was so ______ that even advanced students struggled to follow it."],
+  ["Acrimonious", "Bitter or angry in tone.", "Their debate grew increasingly ______ as tempers flared."],
+  ["Anathema", "Something intensely disliked.", "For many students, waking up early is absolute ______."],
+  ["Anfractuous", "Winding, twisting, full of intricate turns.", "The hikers followed the ______ path deep into the forest."],
+  ["Apocryphal", "Of doubtful authenticity.", "The story of the haunted library is entertaining but completely ______."],
+  ["Avarice", "Extreme greed.", "His ______ drove him to betray even his closest friends."],
+  ["Avant-garde", "Innovative, experimental, ahead of its time.", "The artist’s ______ style confused critics but fascinated younger audiences."],
+  ["Axiomatic", "Self-evident; universally accepted.", "It is ______ that hard work increases your chances of success."],
+  ["Bellicose", "Aggressive; inclined to fight.", "His ______ attitude made negotiations nearly impossible."],
+  ["Cacophony", "Harsh, discordant mixture of sounds.", "The city streets erupted in a ______ of horns and shouting."],
+  ["Capricious", "Unpredictable; subject to sudden changes.", "Her ______ mood swings made planning anything difficult."],
+  ["Carpe diem", "Seize the day.", "He lived by the motto ______, taking every opportunity that came his way."],
+  ["Cassandra", "One whose valid warnings are ignored.", "She felt like a modern ______ as everyone dismissed her predictions."],
+  ["Circumvent", "To avoid or bypass cleverly.", "He tried to ______ the rules instead of following them."],
+  ["Clandestine", "Secretive, often for illicit purposes.", "The spies held a ______ meeting in the abandoned warehouse."],
+  ["Conflagration", "A large destructive fire.", "The wildfire grew into a massive ______ overnight."],
+  ["Convivial", "Friendly, lively, enjoyable.", "The dinner party had a warm, ______ atmosphere."],
+  ["Corpulent", "Excessively fat.", "The ______ cat refused to move from the couch."],
+  ["Demagogue", "A leader who appeals to emotions.", "The ______ stirred the crowd with fiery speeches."],
+  ["Despot", "A cruel or oppressive ruler.", "The nation suffered under the rule of a ruthless ______."],
+  ["Discreet", "Careful and tactful.", "She was ______ when discussing sensitive information."],
+  ["Discrepancy", "A difference or inconsistency.", "There was a major ______ between the two reports."],
+  ["Dour", "Stern or gloomy.", "His ______ expression made everyone nervous."],
+  ["Ebullient", "Cheerful and full of energy.", "Her ______ personality brightened the entire room."],
+  ["Ephemeral", "Lasting a short time.", "Sunsets are beautiful but ______."],
+  ["Equanimity", "Calmness under stress.", "He handled the crisis with remarkable ______."],
+  ["Erstwhile", "Former.", "She ran into an ______ friend at the store."],
+  ["Esoteric", "Understood by only a small group.", "The lecture covered ______ topics unfamiliar to most students."],
+  ["Fastidious", "Extremely attentive to detail.", "He was so ______ that he reorganized his desk daily."],
+  ["Fetid", "Foul-smelling.", "A ______ odor drifted from the dumpster."],
+  ["Fillip", "A boost or stimulus.", "The praise gave her a much-needed ______ of motivation."],
+  ["Fractured", "Broken or fragmented.", "Their ______ relationship never fully healed."],
+  ["Funereal", "Gloomy or mournful.", "The room fell into a ______ silence."],
+  ["Furtive", "Secretive; avoiding notice.", "He cast a ______ glance around the room before slipping out."],
+  ["Garrulous", "Excessively talkative.", "The ______ host talked nonstop for hours."],
+  ["Hyperbole", "Exaggeration for effect.", "Saying he waited ‘forever’ was pure ______."],
+  ["Iconoclast", "One who challenges traditions.", "The ______ questioned every long‑held belief."],
+  ["Ignominious", "Shameful or disgraceful.", "The team suffered an ______ defeat."],
+  ["Impetuous", "Acting without thought.", "Her ______ decision caused more problems than expected."],
+  ["Incontrovertible", "Impossible to dispute.", "The evidence was ______ and ended the argument."],
+  ["Inimitable", "Impossible to imitate.", "Her ______ style set her apart from everyone else."],
+  ["Infamous", "Famous for a bad reason.", "The outlaw became ______ throughout the region."],
+  ["Intransigent", "Uncompromising; stubborn.", "He remained ______ despite everyone’s pleas."],
+  ["Irreverent", "Lacking respect.", "His ______ jokes offended several people."],
+  ["Laconic", "Using few words.", "His ______ replies made conversations difficult."],
+  ["Largesse", "Generous giving.", "The charity thrived thanks to the donor’s ______."],
+  ["Lingua franca", "A common language.", "English often serves as a ______ in international business."],
+  ["Lionize", "Treat as a celebrity.", "Fans began to ______ the young athlete."],
+  ["Lugubrious", "Excessively mournful.", "His ______ tone made the story sound tragic."],
+  ["Macabre", "Gruesome; horrifying.", "The film’s ______ imagery disturbed many viewers."],
+  ["Maelstrom", "A chaotic whirlpool or situation.", "The office became a ______ of activity before the deadline."],
+  ["Malfeasance", "Wrongdoing by an official.", "The mayor was removed from office for ______."],
+  ["Mendacious", "Lying; untruthful.", "His ______ statements destroyed his credibility."],
+  ["Munificent", "Extremely generous.", "Her ______ donation surprised everyone."],
+  ["Neophyte", "A beginner.", "As a ______, he still had much to learn."],
+  ["Nihilism", "Belief that life is meaningless.", "His worldview bordered on ______."],
+  ["Non sequitur", "A statement that does not follow logically.", "Her comment was a complete ______."],
+  ["Obdurate", "Stubbornly refusing to change.", "He remained ______ despite overwhelming evidence."],
+  ["Obfuscate", "To make unclear.", "The report seemed designed to ______ the truth."],
+  ["Obsequious", "Overly submissive.", "His ______ behavior annoyed his coworkers."],
+  ["Occam’s razor", "Simplest explanation is best.", "According to ______, the easiest answer is usually correct."],
+  ["Ostracize", "To exclude or banish.", "They tried to ______ him from the group."],
+  ["Parsimonious", "Stingy.", "His ______ habits frustrated his friends."],
+  ["Perfunctory", "Done with minimal effort.", "She gave a ______ nod and walked away."],
+  ["Pernicious", "Harmful in a subtle way.", "The ______ rumor spread quickly."],
+  ["Pollyannaish", "Excessively optimistic.", "His ______ outlook ignored obvious problems."],
+  ["Potentate", "A powerful ruler.", "The ______ demanded absolute obedience."],
+  ["Preternatural", "Beyond the normal.", "She had a ______ ability to predict outcomes."],
+  ["Prosaic", "Dull; unimaginative.", "His ______ writing failed to impress the judges."],
+  ["Pyrrhic victory", "A win that feels like a loss.", "Their success turned out to be a ______."],
+  ["Quandary", "A state of uncertainty.", "She found herself in a moral ______."],
+  ["Quixotic", "Idealistic but impractical.", "His ______ plan was doomed from the start."],
+  ["Rancor", "Deep resentment.", "Years of ______ finally erupted in an argument."],
+  ["Rebuke", "To sharply criticize.", "The coach did not hesitate to ______ the team."],
+  ["Recalcitrant", "Stubbornly resistant.", "The ______ student refused to follow instructions."],
+  ["Reprobate", "An unprincipled person.", "The ______ laughed at the rules he broke."],
+  ["Reticent", "Reserved; quiet.", "She remained ______ during the discussion."],
+  ["Sagacious", "Wise; shrewd.", "His ______ advice saved the company."],
+  ["Sacrosanct", "Too important to interfere with.", "The tradition was considered ______ by the community."],
+  ["Schadenfreude", "Pleasure in others' misfortune.", "He felt a hint of ______ when his rival failed."],
+  ["Secular", "Non-religious.", "The country adopted a ______ government."],
+  ["Soliloquy", "A speech to oneself.", "The actor delivered a moving ______ on stage."],
+  ["Supplicant", "One who begs humbly.", "The ______ knelt before the king."],
+  ["Sycophant", "A flattering follower.", "The ______ praised the boss constantly."],
+  ["Tragicomic", "Both tragic and comic.", "The play’s ______ ending left the audience unsure how to feel."],
+  ["Trepidation", "Fear or anxiety.", "She approached the exam with great ______."],
+  ["Truculent", "Aggressively defiant.", "His ______ behavior caused constant conflict."],
+  ["Ubiquitous", "Found everywhere.", "Smartphones have become ______ in modern society."],
+  ["Vernacular", "Everyday language.", "The novel was written in the local ______."],
+  ["Votive", "Offered in fulfillment of a vow.", "She lit a ______ candle at the shrine."],
+  ["Vox populi", "Voice of the people.", "The politician claimed to represent the ______."],
+  ["Zeitgeist", "Spirit of the times.", "The fashion captured the ______ of the decade."],
+  ["Zealot", "Fanatic.", "The ______ refused to compromise on his beliefs."],
+  ["Zenith", "Highest point.", "Her career reached its ______ with the award."],
+  ["Zany", "Whimsically eccentric.", "His ______ antics entertained the crowd."]
+];
+// ------------------------------
+// PART 3 — QUIZ LOGIC
+// ------------------------------
+
+// Shuffle helper
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Quiz state
+let questionsOrder = shuffle([...Array(vocab.length).keys()]);
+let currentIndex = 0;
+let scoreFirstTry = 0;
+let firstAttemptFlags = Array(vocab.length).fill(null);
+
+// DOM elements
+const questionNumberEl = document.getElementById("question-number");
+const questionTextEl = document.getElementById("question-text");
+const optionsContainerEl = document.getElementById("options-container");
+const feedbackEl = document.getElementById("feedback");
+const nextBtn = document.getElementById("next-btn");
+const progressEl = document.getElementById("progress");
+const scoreSummaryEl = document.getElementById("score-summary");
+const finalScoreEl = document.getElementById("final-score");
+const restartBtn = document.getElementById("restart-btn");
+
+// ------------------------------
+// LOAD QUESTION
+// ------------------------------
+
+function loadQuestion() {
+  if (currentIndex >= questionsOrder.length) return endQuiz();
+
+  nextBtn.disabled = true;
+  feedbackEl.textContent = "";
+  feedbackEl.dataset.locked = "false";
+
+  const qIdx = questionsOrder[currentIndex];
+  const [word, definition, sentence] = vocab[qIdx];
+
+  // Randomly choose question type
+  const useSentence = Math.random() < 0.5;
+
+  questionNumberEl.textContent = `Question ${currentIndex + 1} of ${questionsOrder.length}`;
+
+  if (useSentence) {
+    questionTextEl.textContent = sentence;
+  } else {
+    questionTextEl.textContent = `Which word best matches this definition: ${definition}`;
+  }
+
+  // Build answer choices
+  const allWords = vocab.map(v => v[0]);
+  const distractors = shuffle(allWords.filter(w => w !== word)).slice(0, 3);
+  const choices = shuffle([word, ...distractors]);
+
+  optionsContainerEl.innerHTML = "";
+
+  choices.forEach((choice, i) => {
+    const optionDiv = document.createElement("div");
+    optionDiv.className = "option";
+    optionDiv.textContent = `${String.fromCharCode(65 + i)}. ${choice}`;
+
+    optionDiv.addEventListener("click", () => {
+      handleAnswer(optionDiv, word, choice, qIdx);
+    });
+
+    optionsContainerEl.appendChild(optionDiv);
+  });
+
+  progressEl.textContent = `Score so far: ${scoreFirstTry} correct on first try`;
+}
+
+// ------------------------------
+// HANDLE ANSWER
+// ------------------------------
+
+function handleAnswer(optionElement, correctWord, selectedWord, qIdx) {
+  const options = optionsContainerEl.querySelectorAll(".option");
+  options.forEach(opt => opt.classList.remove("correct", "incorrect"));
+
+  // FIRST ATTEMPT LOGIC (FIXED)
+  if (firstAttemptFlags[qIdx] === null) {
+    if (selectedWord === correctWord) {
+      firstAttemptFlags[qIdx] = true;
+      scoreFirstTry++;
+    } else {
+      firstAttemptFlags[qIdx] = false;
+    }
+  }
+
+  if (selectedWord === correctWord) {
+    optionElement.classList.add("correct");
+    feedbackEl.textContent = `Correct! “${correctWord}” means: ${vocab.find(v => v[0] === correctWord)[1]}`;
+    nextBtn.disabled = false;
+    feedbackEl.dataset.locked = "true";
+  } else {
+    optionElement.classList.add("incorrect");
+    feedbackEl.textContent = `"${selectedWord}" is not correct. Try again.`;
+  }
+
+  progressEl.textContent = `Score so far: ${scoreFirstTry} correct on first try`;
+}
+
+// ------------------------------
+// NEXT QUESTION
+// ------------------------------
+
+nextBtn.addEventListener("click", () => {
+  currentIndex++;
+  loadQuestion();
+});
+
+// ------------------------------
+// END QUIZ
+// ------------------------------
+
+function endQuiz() {
+  document.getElementById("quiz-container").style.display = "none";
+  scoreSummaryEl.style.display = "block";
+
+  const total = vocab.length;
+  const percent = ((scoreFirstTry / total) * 100).toFixed(1);
+
+  finalScoreEl.textContent = `You answered ${scoreFirstTry} out of ${total} correctly on your first try (${percent}%).`;
+}
+
+// ------------------------------
+// RESTART QUIZ
+// ------------------------------
+
+restartBtn.addEventListener("click", () => {
+  // Reset state
+  currentIndex = 0;
+  scoreFirstTry = 0;
+  firstAttemptFlags = Array(vocab.length).fill(null);
+  questionsOrder = shuffle([...Array(vocab.length).keys()]);
+
+  // Reset UI
+  scoreSummaryEl.style.display = "none";
+  document.getElementById("quiz-container").style.display = "block";
+
+  loadQuestion();
+});
+
+// ------------------------------
+// START QUIZ
+// ------------------------------
+
+loadQuestion();
+
+</script>
+</body>
+</html>
